@@ -4,31 +4,39 @@ import java.math.BigDecimal;
 
 public class CalculatorModel {
 
-    private BigDecimal firstOperand = BigDecimal.ZERO;
-    private BigDecimal secondOperand = BigDecimal.ZERO;
+    private BigDecimal first = BigDecimal.ZERO;
+    private BigDecimal second = BigDecimal.ZERO;
     private BigDecimal result = null;
 
-    public BigDecimal getFirstOperand() {
-        return firstOperand;
+    public BigDecimal getFirst() {
+        return first;
     }
 
-    public BigDecimal getSecondOperand() {
-        return secondOperand;
+    public BigDecimal getSecond() {
+        return second;
     }
 
     public BigDecimal getResult() {
         return result;
     }
 
-    void setFirstOperand(BigDecimal value) {
-        this.firstOperand = value == null ? BigDecimal.ZERO : value;
+    public void setOperands(BigDecimal first, BigDecimal second) {
+        this.first = first;
+        this.second = second;
+        this.result = null;
     }
 
-    void setSecondOperand(BigDecimal value) {
-        this.secondOperand = value == null ? BigDecimal.ZERO : value;
+    public void setResult(BigDecimal result) {
+        this.result = result;
     }
 
-    void setResult(BigDecimal value) {
-        this.result = value;
+    public void swap() {
+        BigDecimal temp = first;
+        first = second;
+        second = temp;
+    }
+
+    public void reset() {
+        setOperands(BigDecimal.ZERO, BigDecimal.ZERO);
     }
 }

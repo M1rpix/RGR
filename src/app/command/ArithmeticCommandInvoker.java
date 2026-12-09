@@ -6,23 +6,15 @@ import java.util.List;
 
 public class ArithmeticCommandInvoker {
 
-    private static final int HISTORY_LIMIT = 50;
-
     private final List<ArithmeticCommand> history = new ArrayList<>();
 
-    public BigDecimal runCommand(ArithmeticCommand command) {
-        if (command == null) {
-            throw new IllegalArgumentException("Команда не выбрана");
-        }
+    public BigDecimal execute(ArithmeticCommand command) {
         BigDecimal result = command.execute();
         history.add(command);
-        if (history.size() > HISTORY_LIMIT) {
-            history.remove(0);
-        }
         return result;
     }
 
-    public ArithmeticCommand undoLastCommand() {
+    public ArithmeticCommand undo() {
         if (history.isEmpty()) {
             return null;
         }
@@ -31,23 +23,11 @@ public class ArithmeticCommandInvoker {
         return command;
     }
 
-    public boolean hasCommands() {
-        return !history.isEmpty();
-    }
-
-    public ArithmeticCommand getLastExecuted() {
-        return history.isEmpty() ? null : history.get(history.size() - 1);
-    }
-
-    public int getHistorySize() {
-        return history.size();
-    }
-
     public List<ArithmeticCommand> getHistory() {
-        return List.copyOf(history);
+        return history;
     }
 
-    public void clearHistory() {
+    public void clear() {
         history.clear();
     }
 }

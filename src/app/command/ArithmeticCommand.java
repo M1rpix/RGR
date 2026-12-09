@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 
 public interface ArithmeticCommand {
 
-    String getName();
+    String getSymbol();
 
     BigDecimal execute();
 

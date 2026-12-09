@@ -2,9 +2,30 @@ package app.command;
 
 import java.math.BigDecimal;
 
-public class AddCommand extends AbstractArithmeticCommand {
+public class AddCommand implements ArithmeticCommand {
+
+    private final ArithmeticReceiver receiver;
+    private final BigDecimal left;
+    private final BigDecimal right;
 
     public AddCommand(ArithmeticReceiver receiver, BigDecimal left, BigDecimal right) {
-        super(receiver, ArithmeticReceiver.Operation.ADD, left, right);
+        this.receiver = receiver;
+        this.left = left;
+        this.right = right;
+    }
+
+    @Override
+    public String getSymbol() {
+        return "+";
+    }
+
+    @Override
+    public BigDecimal execute() {
+        return receiver.calculate("+", left, right);
+    }
+
+    @Override
+    public void undo() {
+        receiver.undoLast();
     }
 }

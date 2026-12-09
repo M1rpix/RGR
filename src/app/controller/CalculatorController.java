@@ -1,12 +1,13 @@
 package app.controller;
 
-import app.command.AbstractArithmeticCommand;
 import app.command.ArithmeticCommand;
-import app.command.ArithmeticCommandFactory;
-import app.command.ArithmeticCommandFactoryRegistry;
 import app.command.ArithmeticCommandInvoker;
 import app.command.ArithmeticReceiver;
-import app.model.CalculatorEngine;
+import app.command.AddCommand;
+import app.command.DivideCommand;
+import app.command.MultiplyCommand;
+import app.command.SubtractCommand;
+import app.model.CalculatorModel;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -15,30 +16,21 @@ public class CalculatorController {
 
     public interface Display {
 
-        CalculatorViewModel readInputs();
+        String getFirstText();
 
-        void showState(CalculatorViewModel viewModel, String status);
+        String getSecondText();
+
+        void show(String first, String second, String result, String status);
 
         void showHistory(List<String> lines);
     }
 
-    private final CalculatorEngine model;
-    private final ArithmeticReceiver receiver;
-    private final ArithmeticCommandInvoker invoker;
-    private final ArithmeticCommandFactoryRegistry factories;
+    private final CalculatorModel model = new CalculatorModel();
+    private final ArithmeticReceiver receiver = new ArithmeticReceiver();
+    private final ArithmeticCommandInvoker invoker = new ArithmeticCommandInvoker();
 
     private Display display;
-    private ArithmeticCommandFactory lastFactory;
-
-    public CalculatorController(CalculatorEngine model,
-                                ArithmeticReceiver receiver,
-                                ArithmeticCommandInvoker invoker,
-                                ArithmeticCommandFactoryRegistry factories) {
-        this.model = model;
-        this.receiver = receiver;
-        this.invoker = invoker;
-        this.factories = factories;
-    }
+    private String lastSymbol;
 
     public void connectView(Display display) {
         this.display = display;
@@ -46,99 +38,84 @@ public class CalculatorController {
     }
 
     public void onButtonClicked(String action) {
-        if (action == null) {
-            return;
-        }
-        if (action.equals("=")) {
-            if (lastFactory == null) {
+        if ("=".equals(action)) {
+            if (lastSymbol == null) {
                 updateView("Сначала выберите действие: + - * /");
             } else {
-                calculate(lastFactory.getSymbol());
+                calculate(lastSymbol);
             }
-        } else if (action.equals("undo")) {
-            undoLastAction();
-        } else if (action.equals("reset")) {
-            resetAll();
-        } else if (action.equals("swap")) {
-            swapOperands();
-        } else if (action.equals("toFirst")) {
-            moveResultToFirst();
-        } else if (action.equals("toSecond")) {
-            moveResultToSecond();
+        } else if ("undo".equals(action)) {
+            undo();
+        } else if ("reset".equals(action)) {
+            reset();
+        } else if ("swap".equals(action)) {
+            model.swap();
+            updateView("Операнды поменяны местами");
+        } else if ("toFirst".equals(action)) {
+            if (model.getResult() != null) {
+                model.setOperands(model.getResult(), model.getSecond());
+                updateView("Результат перенесён в первое поле");
+            }
+        } else if ("toSecond".equals(action)) {
+            if (model.getResult() != null) {
+                model.setOperands(model.getFirst(), model.getResult());
+                updateView("Результат перенесён во второе поле");
+            }
         } else {
             calculate(action);
         }
     }
 
-    public void calculate(String symbol) {
-        ArithmeticCommandFactory factory = factories.find(symbol);
-        if (factory == null) {
-            updateView("Неизвестная операция: " + symbol);
-            return;
-        }
+    private void calculate(String symbol) {
         try {
-            CalculatorViewModel input = display.readInputs();
-            BigDecimal left = NumberParser.parse(input.getFirstOperand());
-            BigDecimal right = NumberParser.parse(input.getSecondOperand());
+            BigDecimal left = parse(display.getFirstText());
+            BigDecimal right = parse(display.getSecondText());
+            model.setOperands(left, right);
 
-            model.updateOperands(left, right);
+            ArithmeticCommand command = createCommand(symbol, left, right);
+            BigDecimal result = invoker.execute(command);
+            lastSymbol = symbol;
+            model.setResult(result);
 
-            ArithmeticCommand command = factory.create(receiver, left, right);
-            BigDecimal result = invoker.runCommand(command);
-            lastFactory = factory;
-            model.showResult(result);
-
-            updateView(factory.getTitle() + ": " + describeCommand(command) + " = " + NumberParser.format(result));
-        } catch (InvalidInputException e) {
-            updateView("Ошибка ввода: " + e.getMessage());
+            updateView(symbol + ": " + format(left) + " " + symbol + " " + format(right)
+                    + " = " + format(result));
         } catch (ArithmeticException e) {
-            updateView("Ошибка вычисления: " + e.getMessage());
+            updateView("Ошибка: " + e.getMessage());
+        } catch (NumberFormatException e) {
+            updateView("Ошибка: " + e.getMessage());
         }
     }
 
-    public void undoLastAction() {
-        ArithmeticCommand command = invoker.undoLastCommand();
+    private ArithmeticCommand createCommand(String symbol, BigDecimal left, BigDecimal right) {
+        switch (symbol) {
+            case "+":
+                return new AddCommand(receiver, left, right);
+            case "-":
+                return new SubtractCommand(receiver, left, right);
+            case "*":
+                return new MultiplyCommand(receiver, left, right);
+            case "/":
+                return new DivideCommand(receiver, left, right);
+            default:
+                throw new IllegalArgumentException("Неизвестная операция: " + symbol);
+        }
+    }
+
+    private void undo() {
+        ArithmeticCommand command = invoker.undo();
         if (command == null) {
             updateView("Отменять нечего");
             return;
         }
-        model.showResult(null);
-        updateView("Отменено: " + describeCommand(command));
+        model.setResult(null);
+        updateView("Отменено: " + command.getSymbol());
     }
 
-    public void resetAll() {
+    private void reset() {
         model.reset();
-        invoker.clearHistory();
-        lastFactory = null;
+        invoker.clear();
+        lastSymbol = null;
         updateView("Сброшено");
-    }
-
-    public void swapOperands() {
-        model.swapOperands();
-        updateView("Операнды поменяны местами");
-    }
-
-    public void moveResultToFirst() {
-        model.resultToFirstOperand();
-        updateView("Результат перенесён в первое поле");
-    }
-
-    public void moveResultToSecond() {
-        model.resultToSecondOperand();
-        updateView("Результат перенесён во второе поле");
-    }
-
-    public List<ArithmeticCommandFactory> getOperationFactories() {
-        return factories.getAll();
-    }
-
-    public List<String> getHistoryLines() {
-        List<ArithmeticCommand> history = invoker.getHistory();
-        List<String> lines = new java.util.ArrayList<>();
-        for (int i = history.size() - 1; i >= 0; i--) {
-            lines.add(describeCommand(history.get(i)));
-        }
-        return lines;
     }
 
     private void updateView(String status) {
@@ -146,19 +123,39 @@ public class CalculatorController {
             return;
         }
         BigDecimal result = model.getResult();
-        CalculatorViewModel viewModel = new CalculatorViewModel(
-                NumberParser.format(model.getFirstOperand()),
-                NumberParser.format(model.getSecondOperand()),
-                result == null ? "" : NumberParser.format(result));
-
-        display.showState(viewModel, status);
-        display.showHistory(getHistoryLines());
+        display.show(
+                format(model.getFirst()),
+                format(model.getSecond()),
+                result == null ? "" : format(result),
+                status);
+        display.showHistory(buildHistoryLines());
     }
 
-    private String describeCommand(ArithmeticCommand command) {
-        if (command instanceof AbstractArithmeticCommand) {
-            return ((AbstractArithmeticCommand) command).getDescription();
+    private List<String> buildHistoryLines() {
+        List<ArithmeticCommand> history = invoker.getHistory();
+        List<String> lines = new java.util.ArrayList<>();
+        for (int i = history.size() - 1; i >= 0; i--) {
+            lines.add(history.get(i).getSymbol());
         }
-        return command.getName();
+        return lines;
+    }
+
+    private BigDecimal parse(String text) {
+        String cleaned = text.trim().replace(" ", "").replace(',', '.');
+        if (cleaned.isEmpty()) {
+            throw new NumberFormatException("пустое поле");
+        }
+        try {
+            return new BigDecimal(cleaned);
+        } catch (NumberFormatException e) {
+            throw new NumberFormatException("«" + text + "» — не число");
+        }
+    }
+
+    private String format(BigDecimal value) {
+        if (value == null || value.signum() == 0) {
+            return "0";
+        }
+        return value.stripTrailingZeros().toPlainString();
     }
 }
