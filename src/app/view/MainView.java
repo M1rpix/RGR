@@ -1,6 +1,5 @@
 package app.view;
 
-import app.controller.CalculatorController;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -17,7 +16,7 @@ import java.awt.GridLayout;
 import java.util.List;
 import java.util.function.Consumer;
 
-public class MainView extends JFrame implements CalculatorController.Display {
+public class MainView extends JFrame {
 
     private final JTextField firstField = new JTextField("0");
     private final JTextField secondField = new JTextField("0");
@@ -86,17 +85,14 @@ public class MainView extends JFrame implements CalculatorController.Display {
         this.buttonHandler = handler;
     }
 
-    @Override
     public String getFirstText() {
         return firstField.getText();
     }
 
-    @Override
     public String getSecondText() {
         return secondField.getText();
     }
 
-    @Override
     public void show(String first, String second, String result, String status) {
         firstField.setText(first);
         secondField.setText(second);
@@ -104,7 +100,6 @@ public class MainView extends JFrame implements CalculatorController.Display {
         statusLabel.setText(status);
     }
 
-    @Override
     public void showHistory(List<String> lines) {
         StringBuilder text = new StringBuilder();
         for (String line : lines) {

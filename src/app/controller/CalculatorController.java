@@ -8,33 +8,40 @@ import app.command.DivideCommand;
 import app.command.MultiplyCommand;
 import app.command.SubtractCommand;
 import app.model.CalculatorModel;
+import app.view.MainView;
 
+import javax.swing.SwingUtilities;
 import java.math.BigDecimal;
 import java.util.List;
 
 public class CalculatorController {
 
-    public interface Display {
-
-        String getFirstText();
-
-        String getSecondText();
-
-        void show(String first, String second, String result, String status);
-
-        void showHistory(List<String> lines);
-    }
+    private static CalculatorController instance;
 
     private final CalculatorModel model = new CalculatorModel();
     private final ArithmeticReceiver receiver = new ArithmeticReceiver();
     private final ArithmeticCommandInvoker invoker = new ArithmeticCommandInvoker();
 
-    private Display display;
+    private MainView view;
     private String lastSymbol;
 
-    public void connectView(Display display) {
-        this.display = display;
-        updateView("Готов к работе");
+    private CalculatorController() {
+    }
+
+    public static CalculatorController getInstance() {
+        if (instance == null) {
+            instance = new CalculatorController();
+        }
+        return instance;
+    }
+
+    public void start() {
+        SwingUtilities.invokeLater(() -> {
+            view = new MainView();
+            view.onAnyButton(this::onButtonClicked);
+            view.setVisible(true);
+            updateView("Готов к работе");
+        });
     }
 
     public void onButtonClicked(String action) {
@@ -68,8 +75,8 @@ public class CalculatorController {
 
     private void calculate(String symbol) {
         try {
-            BigDecimal left = parse(display.getFirstText());
-            BigDecimal right = parse(display.getSecondText());
+            BigDecimal left = parse(view.getFirstText());
+            BigDecimal right = parse(view.getSecondText());
             model.setOperands(left, right);
 
             ArithmeticCommand command = createCommand(symbol, left, right);
@@ -119,16 +126,13 @@ public class CalculatorController {
     }
 
     private void updateView(String status) {
-        if (display == null) {
-            return;
-        }
         BigDecimal result = model.getResult();
-        display.show(
+        view.show(
                 format(model.getFirst()),
                 format(model.getSecond()),
                 result == null ? "" : format(result),
                 status);
-        display.showHistory(buildHistoryLines());
+        view.showHistory(buildHistoryLines());
     }
 
     private List<String> buildHistoryLines() {
