@@ -21,7 +21,7 @@ public class SubtractCommand implements ArithmeticCommand {
 
     @Override
     public BigDecimal execute() {
-        return receiver.calculate("-", left, right);
+        return receiver.subtract(left, right);
     }
 
     @Override

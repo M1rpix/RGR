@@ -7,26 +7,26 @@ public class ArithmeticReceiver {
 
     private BigDecimal lastResult;
 
-    public BigDecimal calculate(String symbol, BigDecimal left, BigDecimal right) {
-        switch (symbol) {
-            case "+":
-                lastResult = left.add(right);
-                break;
-            case "-":
-                lastResult = left.subtract(right);
-                break;
-            case "*":
-                lastResult = left.multiply(right);
-                break;
-            case "/":
-                if (right.signum() == 0) {
-                    throw new ArithmeticException("Деление на ноль невозможно");
-                }
-                lastResult = left.divide(right, MathContext.DECIMAL128);
-                break;
-            default:
-                throw new IllegalArgumentException("Неизвестная операция: " + symbol);
+    public BigDecimal add(BigDecimal left, BigDecimal right) {
+        lastResult = left.add(right);
+        return lastResult;
+    }
+
+    public BigDecimal subtract(BigDecimal left, BigDecimal right) {
+        lastResult = left.subtract(right);
+        return lastResult;
+    }
+
+    public BigDecimal multiply(BigDecimal left, BigDecimal right) {
+        lastResult = left.multiply(right);
+        return lastResult;
+    }
+
+    public BigDecimal divide(BigDecimal left, BigDecimal right) {
+        if (right.signum() == 0) {
+            throw new ArithmeticException("Деление на ноль невозможно");
         }
+        lastResult = left.divide(right, MathContext.DECIMAL128);
         return lastResult;
     }
 

@@ -23,7 +23,7 @@ public class CalculatorController {
     private final ArithmeticCommandInvoker invoker = new ArithmeticCommandInvoker();
 
     private MainView view;
-    private String lastSymbol;
+    private ArithmeticCommand lastCommand;
 
     private CalculatorController() {
     }
@@ -45,47 +45,34 @@ public class CalculatorController {
     }
 
     public void onButtonClicked(String action) {
-        if ("=".equals(action)) {
-            if (lastSymbol == null) {
-                updateView("Сначала выберите действие: + - * /");
-            } else {
-                calculate(lastSymbol);
-            }
+        if ("+".equals(action)) {
+            add();
+        } else if ("-".equals(action)) {
+            subtract();
+        } else if ("*".equals(action)) {
+            multiply();
+        } else if ("/".equals(action)) {
+            divide();
+        } else if ("=".equals(action)) {
+            repeat();
         } else if ("undo".equals(action)) {
             undo();
         } else if ("reset".equals(action)) {
             reset();
         } else if ("swap".equals(action)) {
-            model.swap();
-            updateView("Операнды поменяны местами");
+            swap();
         } else if ("toFirst".equals(action)) {
-            if (model.getResult() != null) {
-                model.setOperands(model.getResult(), model.getSecond());
-                updateView("Результат перенесён в первое поле");
-            }
+            toFirst();
         } else if ("toSecond".equals(action)) {
-            if (model.getResult() != null) {
-                model.setOperands(model.getFirst(), model.getResult());
-                updateView("Результат перенесён во второе поле");
-            }
-        } else {
-            calculate(action);
+            toSecond();
         }
     }
 
-    private void calculate(String symbol) {
+    private void add() {
         try {
-            BigDecimal left = parse(view.getFirstText());
-            BigDecimal right = parse(view.getSecondText());
-            model.setOperands(left, right);
-
-            ArithmeticCommand command = createCommand(symbol, left, right);
-            BigDecimal result = invoker.execute(command);
-            lastSymbol = symbol;
-            model.setResult(result);
-
-            updateView(symbol + ": " + format(left) + " " + symbol + " " + format(right)
-                    + " = " + format(result));
+            prepare();
+            ArithmeticCommand command = new AddCommand(receiver, model.getFirst(), model.getSecond());
+            executeCommand(command);
         } catch (ArithmeticException e) {
             updateView("Ошибка: " + e.getMessage());
         } catch (NumberFormatException e) {
@@ -93,18 +80,78 @@ public class CalculatorController {
         }
     }
 
-    private ArithmeticCommand createCommand(String symbol, BigDecimal left, BigDecimal right) {
-        switch (symbol) {
-            case "+":
-                return new AddCommand(receiver, left, right);
-            case "-":
-                return new SubtractCommand(receiver, left, right);
-            case "*":
-                return new MultiplyCommand(receiver, left, right);
-            case "/":
-                return new DivideCommand(receiver, left, right);
-            default:
-                throw new IllegalArgumentException("Неизвестная операция: " + symbol);
+    private void subtract() {
+        try {
+            prepare();
+            ArithmeticCommand command = new SubtractCommand(receiver, model.getFirst(), model.getSecond());
+            executeCommand(command);
+        } catch (ArithmeticException e) {
+            updateView("Ошибка: " + e.getMessage());
+        } catch (NumberFormatException e) {
+            updateView("Ошибка: " + e.getMessage());
+        }
+    }
+
+    private void multiply() {
+        try {
+            prepare();
+            ArithmeticCommand command = new MultiplyCommand(receiver, model.getFirst(), model.getSecond());
+            executeCommand(command);
+        } catch (ArithmeticException e) {
+            updateView("Ошибка: " + e.getMessage());
+        } catch (NumberFormatException e) {
+            updateView("Ошибка: " + e.getMessage());
+        }
+    }
+
+    private void divide() {
+        try {
+            prepare();
+            ArithmeticCommand command = new DivideCommand(receiver, model.getFirst(), model.getSecond());
+            executeCommand(command);
+        } catch (ArithmeticException e) {
+            updateView("Ошибка: " + e.getMessage());
+        } catch (NumberFormatException e) {
+            updateView("Ошибка: " + e.getMessage());
+        }
+    }
+
+    private void prepare() {
+        BigDecimal left = parse(view.getFirstText());
+        BigDecimal right = parse(view.getSecondText());
+        model.setOperands(left, right);
+    }
+
+    private void executeCommand(ArithmeticCommand command) {
+        BigDecimal result = invoker.execute(command);
+        lastCommand = command;
+        model.setResult(result);
+        updateView(command.getSymbol() + ": " + format(model.getFirst()) + " " + command.getSymbol()
+                + " " + format(model.getSecond()) + " = " + format(result));
+    }
+
+    private void repeat() {
+        if (lastCommand == null) {
+            updateView("Сначала выберите действие: + - * /");
+            return;
+        }
+        try {
+            prepare();
+            ArithmeticCommand command;
+            if (lastCommand instanceof AddCommand) {
+                command = new AddCommand(receiver, model.getFirst(), model.getSecond());
+            } else if (lastCommand instanceof SubtractCommand) {
+                command = new SubtractCommand(receiver, model.getFirst(), model.getSecond());
+            } else if (lastCommand instanceof MultiplyCommand) {
+                command = new MultiplyCommand(receiver, model.getFirst(), model.getSecond());
+            } else {
+                command = new DivideCommand(receiver, model.getFirst(), model.getSecond());
+            }
+            executeCommand(command);
+        } catch (ArithmeticException e) {
+            updateView("Ошибка: " + e.getMessage());
+        } catch (NumberFormatException e) {
+            updateView("Ошибка: " + e.getMessage());
         }
     }
 
@@ -121,8 +168,27 @@ public class CalculatorController {
     private void reset() {
         model.reset();
         invoker.clear();
-        lastSymbol = null;
+        lastCommand = null;
         updateView("Сброшено");
+    }
+
+    private void swap() {
+        model.swap();
+        updateView("Операнды поменяны местами");
+    }
+
+    private void toFirst() {
+        if (model.getResult() != null) {
+            model.setOperands(model.getResult(), model.getSecond());
+            updateView("Результат перенесён в первое поле");
+        }
+    }
+
+    private void toSecond() {
+        if (model.getResult() != null) {
+            model.setOperands(model.getFirst(), model.getResult());
+            updateView("Результат перенесён во второе поле");
+        }
     }
 
     private void updateView(String status) {

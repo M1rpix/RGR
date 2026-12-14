@@ -21,7 +21,7 @@ public class AddCommand implements ArithmeticCommand {
 
     @Override
     public BigDecimal execute() {
-        return receiver.calculate("+", left, right);
+        return receiver.add(left, right);
     }
 
     @Override

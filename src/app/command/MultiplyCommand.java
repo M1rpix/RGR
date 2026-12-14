@@ -21,7 +21,7 @@ public class MultiplyCommand implements ArithmeticCommand {
 
     @Override
     public BigDecimal execute() {
-        return receiver.calculate("*", left, right);
+        return receiver.multiply(left, right);
     }
 
     @Override

@@ -21,7 +21,7 @@ public class DivideCommand implements ArithmeticCommand {
 
     @Override
     public BigDecimal execute() {
-        return receiver.calculate("/", left, right);
+        return receiver.divide(left, right);
     }
 
     @Override
